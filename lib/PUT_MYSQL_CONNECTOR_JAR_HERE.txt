@@ -1,0 +1,3 @@
+Copy your downloaded MySQL Connector/J .jar file into this folder.
+The launcher accepts any mysql-connector-j version, as long as it is compatible
+with your installed Java version.

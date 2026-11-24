@@ -1,0 +1,22 @@
+SKILLSWAP — RUN FROM VS CODE (WINDOWS, NO MAVEN, NO BAT FILES)
+===============================================================
+
+1. Create the MySQL database by executing database/skillswap_schema.sql.
+2. Put your MySQL Connector/J .jar file inside the project's lib folder.
+3. Set db.user and db.password in src/main/resources/db.properties.
+4. Open the project root folder in VS Code.
+5. Choose Terminal > New Terminal (PowerShell). Make sure the terminal is
+   at the project root: the folder containing src, lib, and database.
+
+COMPILE (run this after every Java source-code change):
+
+New-Item -ItemType Directory -Force -Path out | Out-Null
+$javaFiles = Get-ChildItem -Path 'src/main/java' -Recurse -Filter '*.java' | ForEach-Object { $_.FullName }
+javac -encoding UTF-8 -cp 'lib/*' -d out $javaFiles
+
+RUN (after compilation succeeds):
+
+java -cp 'out;lib/*;src/main/resources' com.skillswap.main.SkillSwapApp
+
+No .bat files or Maven commands are needed. Keep the package folders under
+src/main/java unchanged. MySQL Server must be running before you start the app.

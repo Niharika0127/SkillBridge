@@ -1,0 +1,45 @@
+SKILLSWAP PROJECT STRUCTURE
+===========================
+
+src/main/java/com/skillswap/model
+    Java classes representing users, skills, bookings, reviews and messages.
+
+src/main/java/com/skillswap/database/DBConnection.java
+    Opens a MySQL connection using JDBC DriverManager and db.properties.
+
+src/main/java/com/skillswap/dao
+    Data Access Objects. Each DAO contains SQL operations for its database
+    entity (users, skills, bookings, reviews and messages).
+
+src/main/java/com/skillswap/service
+    Application/business rules. Services use DAO objects for database work.
+
+src/main/java/com/skillswap/main
+    Main application entry point and student/admin console menus.
+
+src/main/java/com/skillswap/exception
+    Custom exceptions used by the application.
+
+src/main/java/com/skillswap/concurrency
+    Threading, synchronization, booking queue and executor demonstrations.
+
+src/main/java/com/skillswap/util
+    Console input, validation, display, date and password utility classes.
+
+src/main/java/com/skillswap/contract
+    Shared interface/contract used by the project.
+
+src/main/resources/db.properties
+    MySQL URL, username and password. Update this file before running.
+
+database/skillswap_schema.sql
+    SQL script that creates the skillswap database and its six tables.
+
+lib/
+    Put your MySQL Connector/J .jar file here.
+
+RUN_APP.bat
+    Compiles all application Java files and launches SkillSwap. No Maven.
+
+RUN_TESTS.bat
+    Compiles Java source and test files and runs included tests/demos.
