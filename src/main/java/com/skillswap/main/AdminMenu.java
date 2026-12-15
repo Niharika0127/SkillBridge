@@ -8,6 +8,10 @@ import com.skillswap.model.User;
 import com.skillswap.util.Display;
 
 import java.sql.SQLException;
+import java.nio.file.Paths;
+import java.nio.file.Path;
+import java.io.IOException;
+import java.time.LocalDateTime;
 
 /** Menu shown after an ADMIN logs in. */
 class AdminMenu {
@@ -31,12 +35,17 @@ class AdminMenu {
             System.out.println(" 4. Add skill to catalogue");
             System.out.println(" 5. View skill catalogue / search skill");
             System.out.println(" 6. View all bookings");
-            System.out.println(" 7. Reports (bookings, departments, top teachers)");
-            System.out.println(" 8. View top-rated teachers");
-            System.out.println(" 9. Run Multithreading Demo");
-            System.out.println("10. Run Producer-Consumer Demo");
-            System.out.println("11. Database Operations");
-            System.out.println("12. Logout");
+            System.out.println(" 7. Existing reports");
+            System.out.println(" 8. Analytics Dashboard");
+            System.out.println(" 9. Export CSV Reports");
+            System.out.println("10. Teacher Availability Management");
+            System.out.println("11. Notification Centre");
+            System.out.println("12. Import CSV Data");
+            System.out.println("13. Database Backup (CSV)");
+            System.out.println("14. Run Multithreading Demo");
+            System.out.println("15. Run Producer-Consumer Demo");
+            System.out.println("16. Database Operations");
+            System.out.println("17. Logout");
             int choice = ctx.in.readInt("Enter your choice: ");
             try {
                 switch (choice) {
@@ -51,11 +60,16 @@ class AdminMenu {
                         System.out.println(ctx.reportService.studentsByDepartmentReport());
                         System.out.println(ctx.reportService.topTeachersReport(5));
                     }
-                    case 8 -> System.out.println(ctx.reportService.topTeachersReport(5));
-                    case 9 -> demos.runMultithreadingDemo();
-                    case 10 -> demos.runProducerConsumerDemo();
-                    case 11 -> databaseMenu.run();
-                    case 12 -> { loggedIn = false; Display.ok("Logged out."); }
+                    case 8 -> System.out.println(ctx.analyticsService.dashboard());
+                    case 9 -> exportCsv();
+                    case 10 -> availabilityMenu();
+                    case 11 -> notificationMenu();
+                    case 12 -> importCsv();
+                    case 13 -> backupCsv();
+                    case 14 -> demos.runMultithreadingDemo();
+                    case 15 -> demos.runProducerConsumerDemo();
+                    case 16 -> databaseMenu.run();
+                    case 17 -> { loggedIn = false; Display.ok("Logged out."); }
                     default -> Display.error("Invalid choice.");
                 }
             } catch (SkillSwapException e) {
@@ -64,6 +78,37 @@ class AdminMenu {
                 Display.error("Database error: " + e.getMessage());
             }
         }
+    }
+
+    private void exportCsv() throws SQLException {
+        System.out.println("1 Students  2 Teachers  3 Skills  4 Bookings  5 Reviews  6 Statistics");
+        String[] types={"students","teachers","skills","bookings","reviews","statistics"};
+        int n=ctx.in.readInt("Report type: ",1,6);
+        try { Path file=ctx.csvExportService.export(types[n-1]); Display.ok("CSV exported: "+file.toAbsolutePath()); }
+        catch(IOException e){Display.error("File error: "+e.getMessage());}
+    }
+    private void backupCsv() throws SQLException {
+        String[] types={"students","teachers","skills","bookings","reviews","statistics"};
+        for(String type:types)try{System.out.println("Backup: "+ctx.csvExportService.export(type));}catch(IOException e){Display.error(e.getMessage());}
+    }
+    private void importCsv() {
+        System.out.println("1 Import students CSV  2 Import skills CSV"); int n=ctx.in.readInt("Choice: ",1,2);
+        String path=ctx.in.readLine("CSV file path: ");
+        try {int count=n==1?ctx.csvImportService.importStudents(Paths.get(path)):ctx.csvImportService.importSkills(Paths.get(path));ctx.reloadAll();Display.ok(count+" records imported.");}
+        catch(Exception e){Display.error("Import rejected: "+e.getMessage());}
+    }
+    private void availabilityMenu() throws SQLException {
+        System.out.println("1 Add slot  2 View slots  3 Mark unavailable  4 Mark available  5 Remove slot");
+        int n=ctx.in.readInt("Choice: ",1,5);
+        if(n==1){int teacher=ctx.in.readInt("Teacher ID: ");LocalDateTime a=ctx.in.readDateTime("Start");LocalDateTime b=ctx.in.readDateTime("End");ctx.availabilityService.add(teacher,a,b);Display.ok("Availability added.");}
+        else if(n==2){for(var slot:ctx.availabilityService.list(null))System.out.println(slot);}
+        else if(n==3||n==4){int id=ctx.in.readInt("Slot ID: ");Display.ok(ctx.availabilityService.update(id,n==4)?"Availability updated.":"Slot updated.");}
+        else {int id=ctx.in.readInt("Slot ID: ");Display.ok(ctx.availabilityService.remove(id)?"Slot removed.":"Slot not found.");}
+    }
+    private void notificationMenu() throws SQLException {
+        int id=ctx.in.readInt("User ID to view notification history: ");
+        var items=ctx.notificationService.history(id);if(items.isEmpty())Display.info("No notifications found.");else items.forEach(System.out::println);
+        if(ctx.in.readYesNo("Mark a notification as read?")){int nid=ctx.in.readInt("Notification ID: ");ctx.notificationService.markRead(nid,id);Display.ok("Notification updated.");}
     }
 
     private void searchUser() {

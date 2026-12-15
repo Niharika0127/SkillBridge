@@ -13,7 +13,6 @@ import com.skillswap.model.Student;
 import com.skillswap.model.User;
 import com.skillswap.model.UserSkill;
 import com.skillswap.util.Display;
-
 import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -80,9 +79,9 @@ class StudentMenu {
         System.out.println("10. Messages");
         System.out.println("11. View Students (all / by department / by ID)");
         System.out.println("12. View Top-Rated Teachers");
-        System.out.println("13. Run Multithreading Demo");
-        System.out.println("14. Run Producer-Consumer Demo");
-        System.out.println("15. Database Operations");
+        // System.out.println("13. Run Multithreading Demo");
+        // System.out.println("14. Run Producer-Consumer Demo");
+        // System.out.println("15. Database Operations");
         System.out.println("16. Logout");
     }
 

@@ -1,4 +1,4 @@
-SKILLSWAP PROJECT STRUCTURE
+SKILL BRIDGE PROJECT STRUCTURE
 ===========================
 
 src/main/java/com/skillswap/model
@@ -39,7 +39,7 @@ lib/
     Put your MySQL Connector/J .jar file here.
 
 RUN_APP.bat
-    Compiles all application Java files and launches SkillSwap. No Maven.
+    Compiles all application Java files and launches Skill Bridge. No Maven.
 
 RUN_TESTS.bat
     Compiles Java source and test files and runs included tests/demos.
