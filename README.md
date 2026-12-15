@@ -1,6 +1,6 @@
 # SkillSwap – Console-Based Student Skill Exchange Platform
 
-Core Java + JDBC + MySQL. This version uses **no Maven and no .bat files**. Run it from the VS Code integrated terminal using the commands below.
+Core Java + JDBC + MySQL. This version uses **no Maven **. Run it from the VS Code integrated terminal using the commands below.
 
 ## 1. Prerequisites
 - JDK 17 or newer. In a terminal, `java -version` and `javac -version` should both work.
