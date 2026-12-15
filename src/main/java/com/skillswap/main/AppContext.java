@@ -1,22 +1,28 @@
 package com.skillswap.main;
 
 import com.skillswap.concurrency.SlotManager;
+import com.skillswap.dao.AvailabilityDAO;
 import com.skillswap.dao.BookingDAO;
 import com.skillswap.dao.MessageDAO;
+import com.skillswap.dao.NotificationDAO;
 import com.skillswap.dao.ReviewDAO;
 import com.skillswap.dao.SkillDAO;
 import com.skillswap.dao.UserDAO;
 import com.skillswap.exception.SkillSwapException;
+import com.skillswap.service.AnalyticsService;
+import com.skillswap.service.AvailabilityService;
 import com.skillswap.service.BookingService;
+import com.skillswap.service.CsvExportService;
+import com.skillswap.service.CsvImportService;
 import com.skillswap.service.MatchingService;
 import com.skillswap.service.MessageService;
+import com.skillswap.service.NotificationService;
 import com.skillswap.service.ReportService;
 import com.skillswap.service.ReviewService;
 import com.skillswap.service.SampleDataLoader;
 import com.skillswap.service.SkillService;
 import com.skillswap.service.UserService;
 import com.skillswap.util.ConsoleInput;
-
 import java.sql.SQLException;
 
 /**
@@ -31,6 +37,8 @@ class AppContext {
     final BookingDAO bookingDAO;
     final ReviewDAO reviewDAO;
     final MessageDAO messageDAO;
+    final AvailabilityDAO availabilityDAO = new AvailabilityDAO();
+    final NotificationDAO notificationDAO = new NotificationDAO();
 
     final SlotManager slotManager = new SlotManager();
     final UserService userService;
@@ -41,6 +49,11 @@ class AppContext {
     final MessageService messageService;
     final ReportService reportService;
     final SampleDataLoader sampleDataLoader;
+    final AnalyticsService analyticsService;
+    final CsvExportService csvExportService = new CsvExportService();
+    final CsvImportService csvImportService = new CsvImportService();
+    final AvailabilityService availabilityService = new AvailabilityService(availabilityDAO);
+    final NotificationService notificationService = new NotificationService(notificationDAO);
 
     /** Normal start-up: real MySQL-backed DAOs. */
     AppContext() {
@@ -61,6 +74,7 @@ class AppContext {
         this.reviewService = new ReviewService(reviewDAO, bookingService, userService);
         this.messageService = new MessageService(messageDAO, userService, bookingService);
         this.reportService = new ReportService(userService, bookingService, matchingService);
+        this.analyticsService = new AnalyticsService(userService, skillService, bookingService, matchingService);
         this.sampleDataLoader = new SampleDataLoader(userService, skillService, bookingService, bookingDAO, reviewDAO);
     }
 
