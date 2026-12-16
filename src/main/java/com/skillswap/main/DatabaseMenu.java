@@ -6,6 +6,7 @@ import com.skillswap.model.Booking;
 import com.skillswap.model.BookingStatus;
 import com.skillswap.model.User;
 import com.skillswap.util.Display;
+
 import java.sql.SQLException;
 
 /** Milestone 5 tools: connection test, sample data, persistence check, transactions, PreparedStatement demo. */

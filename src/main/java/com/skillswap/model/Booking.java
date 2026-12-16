@@ -15,6 +15,7 @@ public class Booking {
     private String teacherName;
     private String learnerName;
     private String skillName;
+    private String meetingLink;
 
     public Booking(int id, int teacherId, int learnerId, int skillId,
                    LocalDateTime scheduledAt, Double durationHours, BookingStatus status) {
@@ -47,4 +48,6 @@ public class Booking {
     public void setLearnerName(String learnerName) { this.learnerName = learnerName; }
     public String getSkillName() { return skillName; }
     public void setSkillName(String skillName) { this.skillName = skillName; }
+    public String getMeetingLink() { return meetingLink; }
+    public void setMeetingLink(String meetingLink) { this.meetingLink = meetingLink; }
 }
