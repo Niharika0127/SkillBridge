@@ -19,7 +19,7 @@ public class BookingDAO {
     private final MessageDAO messageDAO = new MessageDAO();
 
     private static final String SELECT =
-            "SELECT b.booking_id, b.teacher_id, b.learner_id, b.skill_id, b.scheduled_at, b.duration_hours, b.status, "
+            "SELECT b.booking_id, b.teacher_id, b.learner_id, b.skill_id, b.scheduled_at, b.duration_hours, b.status, b.meeting_link, "
           + "t.name AS teacher_name, l.name AS learner_name, s.skill_name "
           + "FROM bookings b JOIN users t ON b.teacher_id = t.user_id "
           + "JOIN users l ON b.learner_id = l.user_id JOIN skills s ON b.skill_id = s.skill_id ";
@@ -97,6 +97,21 @@ public class BookingDAO {
         }
     }
 
+    /** Save a Meet link only when the caller is the teacher and the booking is confirmed. */
+    public void updateMeetingLink(int bookingId, int teacherId, String meetingLink) throws SQLException {
+        String sql = "UPDATE bookings SET meeting_link = ? "
+                   + "WHERE booking_id = ? AND teacher_id = ? AND status = 'CONFIRMED'";
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, meetingLink);
+            ps.setInt(2, bookingId);
+            ps.setInt(3, teacherId);
+            if (ps.executeUpdate() != 1) {
+                throw new SQLException("Meeting link was not saved. Check that this is your confirmed booking.");
+            }
+        }
+    }
+
     private Booking mapRow(ResultSet rs) throws SQLException {
         Booking b = new Booking(rs.getInt("booking_id"), rs.getInt("teacher_id"), rs.getInt("learner_id"),
                 rs.getInt("skill_id"), rs.getTimestamp("scheduled_at").toLocalDateTime(),
@@ -104,6 +119,7 @@ public class BookingDAO {
         b.setTeacherName(rs.getString("teacher_name"));
         b.setLearnerName(rs.getString("learner_name"));
         b.setSkillName(rs.getString("skill_name"));
+        b.setMeetingLink(rs.getString("meeting_link"));
         return b;
     }
 }

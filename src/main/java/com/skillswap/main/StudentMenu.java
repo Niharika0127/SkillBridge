@@ -17,7 +17,10 @@ import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/** Menu shown after a STUDENT logs in. Each option is a small method that calls the service layer. */
+/**
+ * Menu shown after a STUDENT logs in. Each option is a small method that calls
+ * the service layer.
+ */
 class StudentMenu {
     private final AppContext ctx;
     private final DemoRunner demos;
@@ -54,8 +57,14 @@ class StudentMenu {
                     case 13 -> demos.runMultithreadingDemo();
                     case 14 -> demos.runProducerConsumerDemo();
                     case 15 -> databaseMenu.run();
-                    case 16 -> { loggedIn = false; Display.ok("Logged out."); }
-                    default -> Display.error("Invalid choice. Enter a number from 1 to 16.");
+                    case 17 -> shareOnlineSession();
+                    case 18 -> viewOnlineSessionLink();
+                    case 19 -> viewNotifications();
+                    case 16 -> {
+                        loggedIn = false;
+                        Display.ok("Logged out.");
+                    }
+                    default -> Display.error("Invalid choice. Enter a number from 1 to 19.");
                 }
             } catch (SkillSwapException e) {
                 Display.error(e.getMessage());
@@ -82,6 +91,9 @@ class StudentMenu {
         // System.out.println("13. Run Multithreading Demo");
         // System.out.println("14. Run Producer-Consumer Demo");
         // System.out.println("15. Database Operations");
+        System.out.println("17. Share Google Meet Link");
+        System.out.println("18. View Online Session Link");
+        System.out.println("19. View Notifications");
         System.out.println("16. Logout");
     }
 
@@ -120,7 +132,8 @@ class StudentMenu {
         System.out.println("1. View all skills   2. Search skill by name   3. Add a new skill   0. Back");
         int c = ctx.in.readInt("Enter your choice: ", 0, 3);
         if (c == 1) {
-            for (Skill s : ctx.skillService.getAllSkills()) System.out.println(s);
+            for (Skill s : ctx.skillService.getAllSkills())
+                System.out.println(s);
         } else if (c == 2) {
             String name = ctx.in.readLine("Skill name: ");
             Skill s = ctx.skillService.findByName(name);
@@ -133,7 +146,8 @@ class StudentMenu {
     }
 
     private void declareSkill() throws SkillSwapException, SQLException {
-        for (Skill s : ctx.skillService.getAllSkills()) System.out.println("  " + s);
+        for (Skill s : ctx.skillService.getAllSkills())
+            System.out.println("  " + s);
         String name = ctx.in.readLine("Skill name: ");
         Skill skill = ctx.skillService.findByName(name);
         if (skill == null) {
@@ -146,7 +160,8 @@ class StudentMenu {
             System.out.println("Proficiency: 1 BEGINNER, 2 INTERMEDIATE, 3 ADVANCED, 4 EXPERT");
             level = Proficiency.values()[ctx.in.readInt("Your level: ", 1, 4) - 1];
         }
-        UserSkill us = ctx.skillService.declareSkill(me.getId(), skill, type == 1 ? SkillType.TEACH : SkillType.LEARN, level);
+        UserSkill us = ctx.skillService.declareSkill(me.getId(), skill, type == 1 ? SkillType.TEACH : SkillType.LEARN,
+                level);
         Display.ok("Declared: " + us);
     }
 
@@ -155,7 +170,8 @@ class StudentMenu {
         if (list.isEmpty()) {
             Display.info("You have not declared any skills yet.");
         }
-        for (UserSkill us : list) System.out.println("  " + us);
+        for (UserSkill us : list)
+            System.out.println("  " + us);
     }
 
     // ---------- matching & bookings ----------
@@ -198,6 +214,23 @@ class StudentMenu {
         double hours = ctx.in.readDouble("Duration in hours [1.0]: ", 1.0);
         try {
             Booking b = ctx.bookingService.createBooking(me.getId(), teacherId, skill.getId(), slot, hours);
+            System.out.println("DEBUG: Booking created: " + b.getId());
+System.out.println("DEBUG: Sending notification to teacher ID: " + teacherId);
+
+ctx.notificationService.send(
+        teacherId,
+        "NEW_BOOKING",
+        me.getName() + " sent you a new booking request for "
+                + skill.getName() + ". Booking #" + b.getId()
+);
+
+System.out.println("DEBUG: Notification sent successfully!");
+            // Notify teacher about the new booking request
+            ctx.notificationService.send(
+                    teacherId,
+                    "NEW_BOOKING",
+                    me.getName() + " sent you a new booking request for "
+                            + skill.getName() + ". Booking #" + b.getId());
             Display.line();
             System.out.println("Booking ID : #" + b.getId());
             System.out.println("Teacher    : " + b.getTeacherName() + "   Learner: " + b.getLearnerName());
@@ -214,18 +247,95 @@ class StudentMenu {
         }
     }
 
-    private void viewMyBookings() {
+    private void viewMyBookings() throws SQLException {
+
+        // Refresh latest bookings from shared MySQL database
+        ctx.bookingService.refreshBookings();
+
         List<Booking> mine = ctx.bookingService.getForUser(me.getId());
+
         if (mine.isEmpty()) {
             Display.info("You have no bookings yet.");
         }
+
         for (Booking b : mine) {
-            String role = b.getTeacherId() == me.getId() ? "[teaching]" : "[learning]";
+            String role = b.getTeacherId() == me.getId()
+                    ? "[teaching]"
+                    : "[learning]";
+
             System.out.println(role + " " + Display.bookingLine(b));
         }
     }
 
+    // ---------- online sessions ----------
+
+    private void shareOnlineSession() throws SQLException, SkillSwapException {
+
+        // Refresh latest bookings
+        ctx.bookingService.refreshBookings();
+        List<Booking> bookings = ctx.bookingService.getForUser(me.getId());
+        System.out.println("\nCONFIRMED BOOKINGS (as teacher):");
+        boolean found = false;
+
+        for (Booking b : bookings) {
+            if (b.getTeacherId() == me.getId() && b.getStatus() == BookingStatus.CONFIRMED) {
+                System.out.println(Display.bookingLine(b));
+                found = true;
+            }
+        }
+        if (!found) {
+            Display.info("You have no confirmed bookings as a teacher.");
+            return;
+        }
+
+        int bookingId = ctx.in.readInt("Enter Booking ID: ");
+        String link = ctx.in.readLine("Paste Google Meet link: ");
+        Booking booking = ctx.bookingService.shareMeetingLink(me.getId(), bookingId, link);
+
+        // Notify the learner after the link has been successfully saved.
+        ctx.notificationService.send(booking.getLearnerId(), "ONLINE_SESSION",
+                "Your teacher has shared a Google Meet link for Booking #" + bookingId + ": " + link.trim());
+        Display.ok("Meeting link saved and learner notified.");
+    }
+
+    private void viewOnlineSessionLink() throws SQLException {
+        ctx.bookingService.refreshBookings();
+        List<Booking> bookings = ctx.bookingService.getForUser(me.getId());
+        boolean found = false;
+        System.out.println("\nYOUR ONLINE SESSION LINKS:");
+
+        for (Booking b : bookings) {
+            if (b.getStatus() == BookingStatus.CONFIRMED
+                    && b.getMeetingLink() != null && !b.getMeetingLink().isBlank()) {
+                System.out.println("--------------------------------");
+                System.out.println("Booking ID: #" + b.getId());
+                System.out.println("Meeting Link: " + b.getMeetingLink());
+                found = true;
+            }
+        }
+        if (!found)
+            Display.info("No meeting links available yet.");
+    }
+
+private void viewNotifications() throws SQLException {
+
+    List<String> notifications =
+            ctx.notificationService.history(me.getId());
+
+    if (notifications.isEmpty()) {
+        Display.info("You have no notifications.");
+        return;
+    }
+
+    System.out.println("\nYOUR NOTIFICATIONS:");
+
+    for (String notification : notifications) {
+        System.out.println(notification);
+    }
+}
+
     private void respondToBooking() throws SkillSwapException, SQLException {
+        ctx.bookingService.refreshBookings();
         boolean any = false;
         for (Booking b : ctx.bookingService.getForUser(me.getId())) {
             if (b.isActive()) {
@@ -239,13 +349,14 @@ class StudentMenu {
             return;
         }
         int id = ctx.in.readInt("Booking ID: ");
-        System.out.println("1. Accept (teacher)  2. Decline (teacher)  3. Mark completed (teacher)  4. Cancel  0. Back");
+        System.out
+                .println("1. Accept (teacher)  2. Decline (teacher)  3. Mark completed (teacher)  4. Cancel  0. Back");
         int c = ctx.in.readInt("Action: ", 0, 4);
         if (c == 0) {
             return;
         }
-        BookingStatus target = new BookingStatus[]{BookingStatus.CONFIRMED, BookingStatus.DECLINED,
-                BookingStatus.COMPLETED, BookingStatus.CANCELLED}[c - 1];
+        BookingStatus target = new BookingStatus[] { BookingStatus.CONFIRMED, BookingStatus.DECLINED,
+                BookingStatus.COMPLETED, BookingStatus.CANCELLED }[c - 1];
         Booking b = ctx.bookingService.changeStatus(me.getId(), id, target, false);
         Display.ok("Booking #" + b.getId() + " is now " + b.getStatus() + ". The other person was notified.");
         for (Booking declined : ctx.bookingService.getLastAutoDeclined()) {
@@ -265,9 +376,10 @@ class StudentMenu {
                 Display.info("You have no completed sessions waiting for a review.");
                 return;
             }
-            for (Booking b : reviewable) System.out.println("  " + Display.bookingLine(b));
+            for (Booking b : reviewable)
+                System.out.println("  " + Display.bookingLine(b));
             int bookingId = ctx.in.readInt("Booking ID to review: ");
-            Integer rating = ctx.in.readInt("Rating (1-5): ");           // autoboxed to Integer
+            Integer rating = ctx.in.readInt("Rating (1-5): "); // autoboxed to Integer
             String comment = ctx.in.readLine("Comment: ");
             ctx.reviewService.submitReview(me.getId(), bookingId, rating, comment);
             Display.ok("Review saved. The teacher's average rating has been updated.");
@@ -282,7 +394,8 @@ class StudentMenu {
         if (reviews.isEmpty()) {
             Display.info("No reviews yet.");
         }
-        for (Review r : reviews) System.out.println("  " + Display.reviewLine(r));
+        for (Review r : reviews)
+            System.out.println("  " + Display.reviewLine(r));
     }
 
     // ---------- messages ----------
@@ -318,7 +431,8 @@ class StudentMenu {
         if (messages.isEmpty()) {
             Display.info("No messages.");
         }
-        for (Message m : messages) System.out.println("  " + Display.messageLine(m));
+        for (Message m : messages)
+            System.out.println("  " + Display.messageLine(m));
     }
 
     // ---------- students & rankings ----------
@@ -327,12 +441,15 @@ class StudentMenu {
         System.out.println("1. All students   2. Filter by department   3. Search by ID   0. Back");
         int c = ctx.in.readInt("Enter your choice: ", 0, 3);
         if (c == 1) {
-            for (Student s : ctx.userService.getStudents()) System.out.println("  " + s.describe());
+            for (Student s : ctx.userService.getStudents())
+                System.out.println("  " + s.describe());
         } else if (c == 2) {
             String dept = ctx.in.readLine("Department (e.g. CSE): ");
             List<Student> list = ctx.userService.filterStudentsByDepartment(dept);
-            if (list.isEmpty()) Display.info("No students found in " + dept + ".");
-            for (Student s : list) System.out.println("  " + s.describe());
+            if (list.isEmpty())
+                Display.info("No students found in " + dept + ".");
+            for (Student s : list)
+                System.out.println("  " + s.describe());
         } else if (c == 3) {
             int id = ctx.in.readInt("Student ID: ");
             User u = ctx.userService.findById(id);
